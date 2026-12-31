@@ -1,23 +1,33 @@
-# Atlify Android (`atlifylabs/android`)
+# Atlify Android
 
-Shared Kotlin & Jetpack Compose platform library for Atlify Labs Android apps, supporting both E-Ink devices (Mudita Kompakt via Mudita Mindful Design) and standard Android phones and tablets (Material 3).
+> Shared Kotlin and Jetpack Compose platform library for Atlify Labs apps, covering both E-Ink devices (Mudita Mindful Design) and standard Android phones and tablets (Material 3).
 
-- **Website:** [atlify.com/#platform](https://atlify.com/#platform)
-- **License:** Apache-2.0
+[atlify.com](https://atlify.com/#platform) · [E-Ink Spec](https://github.com/atlifylabs/standards/blob/main/design/EINK.md) · [Mobile Spec](https://github.com/atlifylabs/standards/blob/main/design/MOBILE.md) · `Apache-2.0`
+
+---
 
 ## Modules (`com.atlify:*`)
 
-| Module | Audience | Purpose |
+| Module | Target | Responsibility |
 |---|---|---|
-| `:core` | All Android apps | Semantic Atlify tokens, QR bitmap generator (`QrCodeBitmap`), PII-safe logger (`AtlifyLog`), tactile single/double-buzz haptics (`AtlifyHaptics`) |
-| `:runtime` | All Android apps | Silent `IMPORTANCE_LOW` DuraSpeed foreground keep-alive service (`KeepAliveService`), MuditaOS DuraSpeed whitelist helper, standard Android battery-exemption helper |
+| `:core` | All Android apps | Semantic color/spacing tokens, QR bitmap generator (`QrCodeBitmap`), PII-safe logger (`AtlifyLog`), tactile buzz haptics (`AtlifyHaptics`) |
+| `:runtime` | All Android apps | Silent `IMPORTANCE_LOW` foreground keep-alive service (`KeepAliveService`), MuditaOS DuraSpeed shortcut, battery-exemption helper |
 | `:scanner` | All Android apps | High-contrast E-Ink-friendly CameraX + ZXing QR code scanner (`CameraPreview`) |
-| `:eink-ui` | E-Ink apps | Mudita Mindful Design (`com.mudita:MMD`) component kit: `NoIndication`, 1.8dp `AtlifyIcons`, `Screen`, `ListRow`, `NavRow`, `SwitchRow`, `ChoiceRow`, `DottedDivider`, `SquareButton`, `ConfirmDialog`, `StatusFooter` |
-| `:ui` | Standard Android apps | Material 3 Compose implementation of Atlify's quiet monochrome Light/Dark/System theme (`AtlifyTheme`) matching `atlify-gpui` |
+| `:eink-ui` | E-Ink Android | Mudita Mindful Design (`com.mudita:MMD`) component kit (`NoIndication`, 1.8dp `AtlifyIcons`, `Screen`, `ListRow`, `NavRow`, `SwitchRow`, `ChoiceRow`, `DottedDivider`, `SquareButton`, `ConfirmDialog`, `StatusFooter`) |
+| `:ui` | Standard Android | Material 3 Compose implementation of Atlify's monochrome Light/Dark/System theme (`AtlifyTheme`) matching `atlify-gpui` |
 
-## Local Composite-Build Development
+## Quickstart
 
-Consuming apps auto-link a sibling `../android` checkout when `CI` is unset:
+Requires JDK 17+ and Android SDK (platform 35, build-tools `34.0.0`).
+
+```bash
+gradle testReleaseUnitTest
+gradle assembleRelease
+```
+
+## Local Composite-Build Linking
+
+Consuming Android apps auto-link a sibling `../android` checkout when `CI` is unset:
 
 ```kotlin
 val localAtlifyAndroid = file("../../../android")
