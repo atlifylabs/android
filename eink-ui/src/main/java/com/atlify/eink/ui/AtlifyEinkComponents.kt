@@ -2,10 +2,12 @@ package com.atlify.eink.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +23,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -39,10 +47,103 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.atlify.core.AtlifyAppearance
 import com.atlify.core.AtlifyColors
+import com.mudita.mmd.ThemeMMD
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.switcher.SwitchMMD
 import com.mudita.mmd.components.text.TextMMD
+
+/** Pure high-contrast monochrome palette for Atlify E-Ink Light and Dark modes. */
+@Immutable
+data class AtlifyEinkPalette(
+    val canvas: Color,
+    val surface: Color,
+    val ink: Color,
+    val muted: Color,
+    val isDark: Boolean,
+)
+
+val LightEinkPalette = AtlifyEinkPalette(
+    canvas = AtlifyColors.PaperWhite,
+    surface = AtlifyColors.PaperWhite,
+    ink = AtlifyColors.InkBlack,
+    muted = AtlifyColors.InkBlack,
+    isDark = false,
+)
+
+val DarkEinkPalette = AtlifyEinkPalette(
+    canvas = AtlifyColors.EinkDarkCanvas,
+    surface = AtlifyColors.EinkDarkSurface,
+    ink = AtlifyColors.EinkDarkInk,
+    muted = AtlifyColors.EinkDarkMuted,
+    isDark = true,
+)
+
+val LocalEinkPalette = staticCompositionLocalOf { LightEinkPalette }
+
+private val EinkLightScheme = lightColorScheme(
+    primary = AtlifyColors.InkBlack,
+    onPrimary = AtlifyColors.PaperWhite,
+    primaryContainer = AtlifyColors.InkBlack,
+    onPrimaryContainer = AtlifyColors.PaperWhite,
+    secondary = AtlifyColors.InkBlack,
+    onSecondary = AtlifyColors.PaperWhite,
+    secondaryContainer = AtlifyColors.InkBlack,
+    onSecondaryContainer = AtlifyColors.PaperWhite,
+    background = AtlifyColors.PaperWhite,
+    onBackground = AtlifyColors.InkBlack,
+    surface = AtlifyColors.PaperWhite,
+    onSurface = AtlifyColors.InkBlack,
+    surfaceVariant = AtlifyColors.PaperWhite,
+    onSurfaceVariant = AtlifyColors.InkBlack,
+    outline = AtlifyColors.InkBlack,
+    outlineVariant = AtlifyColors.InkBlack,
+)
+
+private val EinkDarkScheme = darkColorScheme(
+    primary = AtlifyColors.EinkDarkInk,
+    onPrimary = AtlifyColors.EinkDarkCanvas,
+    primaryContainer = AtlifyColors.EinkDarkInk,
+    onPrimaryContainer = AtlifyColors.EinkDarkCanvas,
+    secondary = AtlifyColors.EinkDarkInk,
+    onSecondary = AtlifyColors.EinkDarkCanvas,
+    secondaryContainer = AtlifyColors.EinkDarkInk,
+    onSecondaryContainer = AtlifyColors.EinkDarkCanvas,
+    background = AtlifyColors.EinkDarkCanvas,
+    onBackground = AtlifyColors.EinkDarkInk,
+    surface = AtlifyColors.EinkDarkCanvas,
+    onSurface = AtlifyColors.EinkDarkInk,
+    surfaceVariant = AtlifyColors.EinkDarkSurface,
+    onSurfaceVariant = AtlifyColors.EinkDarkMuted,
+    outline = AtlifyColors.EinkDarkInk,
+    outlineVariant = AtlifyColors.EinkDarkMuted,
+)
+
+/**
+ * Canonical Atlify E-Ink theme wrapping Mudita Mindful Design with first-class Light and Dark modes.
+ * Disables Material ripple globally so E-Ink taps snap cleanly in a single frame.
+ */
+@Composable
+fun AtlifyEinkTheme(
+    appearance: AtlifyAppearance = AtlifyAppearance.SYSTEM,
+    darkOverride: Boolean? = null,
+    content: @Composable () -> Unit,
+) {
+    val systemDark = isSystemInDarkTheme()
+    val dark = darkOverride ?: appearance.resolveDark(systemDark)
+    val palette = if (dark) DarkEinkPalette else LightEinkPalette
+
+    ThemeMMD(colorScheme = if (dark) EinkDarkScheme else EinkLightScheme) {
+        CompositionLocalProvider(
+            LocalEinkPalette provides palette,
+            LocalContentColor provides palette.ink,
+            LocalIndication provides NoIndication,
+        ) {
+            content()
+        }
+    }
+}
 
 /** Disables Material ripple globally so E-Ink taps snap cleanly in a single frame. */
 object NoIndication : IndicationNodeFactory {
@@ -55,7 +156,7 @@ object NoIndication : IndicationNodeFactory {
 fun atlifyLineIcon(name: String, draw: PathBuilder.() -> Unit): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
         .path(
-            stroke = SolidColor(AtlifyColors.InkBlack),
+            stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.8f,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
@@ -108,9 +209,10 @@ object AtlifyIcons {
     }
 }
 
-/** Pure monochrome dotted divider (zero grey, zero ghosting). */
+/** Pure monochrome dotted divider adapting automatically to Light and Dark E-Ink palettes. */
 @Composable
 fun DottedDivider(modifier: Modifier = Modifier, horizontalPadding: Dp = 16.dp) {
+    val ink = LocalEinkPalette.current.ink
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -118,7 +220,7 @@ fun DottedDivider(modifier: Modifier = Modifier, horizontalPadding: Dp = 16.dp) 
             .height(2.dp),
     ) {
         drawLine(
-            color = AtlifyColors.InkBlack,
+            color = ink,
             start = Offset(0f, size.height / 2f),
             end = Offset(size.width, size.height / 2f),
             strokeWidth = 2f,
@@ -136,11 +238,12 @@ fun SquareIconButton(
     modifier: Modifier = Modifier,
     outlined: Boolean = false,
 ) {
+    val ink = LocalEinkPalette.current.ink
     val boxMod = modifier
         .size(48.dp)
         .then(
             if (outlined) {
-                Modifier.border(2.dp, AtlifyColors.InkBlack, RoundedCornerShape(8.dp))
+                Modifier.border(2.dp, ink, RoundedCornerShape(8.dp))
             } else {
                 Modifier
             },
@@ -150,13 +253,13 @@ fun SquareIconButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = AtlifyColors.InkBlack,
+            tint = ink,
             modifier = Modifier.size(24.dp),
         )
     }
 }
 
-/** Standard E-Ink screen scaffold: pure white canvas, 64dp header + 3dp solid MMD divider. */
+/** Standard E-Ink screen scaffold: Light or Dark monochrome canvas, 64dp header + 3dp solid divider. */
 @Composable
 fun EinkScreen(
     title: String,
@@ -164,10 +267,11 @@ fun EinkScreen(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val palette = LocalEinkPalette.current
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(AtlifyColors.PaperWhite),
+            .background(palette.canvas),
     ) {
         Row(
             modifier = Modifier
@@ -183,6 +287,7 @@ fun EinkScreen(
             }
             TextMMD(
                 text = title,
+                color = palette.ink,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -192,7 +297,7 @@ fun EinkScreen(
             )
             actions()
         }
-        HorizontalDividerMMD(thickness = 3.dp, color = AtlifyColors.InkBlack)
+        HorizontalDividerMMD(thickness = 3.dp, color = palette.ink)
         content()
     }
 }
@@ -205,6 +310,7 @@ fun NavRow(
     onClick: () -> Unit,
     showDivider: Boolean = true,
 ) {
+    val palette = LocalEinkPalette.current
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -218,6 +324,7 @@ fun NavRow(
             Column(modifier = Modifier.weight(1f)) {
                 TextMMD(
                     text = label,
+                    color = palette.ink,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -225,6 +332,7 @@ fun NavRow(
                 if (!value.isNullOrBlank()) {
                     TextMMD(
                         text = value,
+                        color = palette.muted,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -234,7 +342,7 @@ fun NavRow(
             Icon(
                 imageVector = AtlifyIcons.ChevronRight,
                 contentDescription = null,
-                tint = AtlifyColors.InkBlack,
+                tint = palette.ink,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -250,6 +358,7 @@ fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     showDivider: Boolean = true,
 ) {
+    val palette = LocalEinkPalette.current
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -262,6 +371,7 @@ fun SwitchRow(
         ) {
             TextMMD(
                 text = label,
+                color = palette.ink,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -273,7 +383,7 @@ fun SwitchRow(
     }
 }
 
-/** Equal-height (72dp) single-select choice row with crisp black checkmark indicator. */
+/** Equal-height (72dp) single-select choice row with crisp monochrome checkmark indicator. */
 @Composable
 fun ChoiceRow(
     label: String,
@@ -281,6 +391,7 @@ fun ChoiceRow(
     onClick: () -> Unit,
     showDivider: Boolean = true,
 ) {
+    val palette = LocalEinkPalette.current
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -293,6 +404,7 @@ fun ChoiceRow(
         ) {
             TextMMD(
                 text = label,
+                color = palette.ink,
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 ),
@@ -304,7 +416,7 @@ fun ChoiceRow(
                 Icon(
                     imageVector = AtlifyIcons.Check,
                     contentDescription = "Selected",
-                    tint = AtlifyColors.InkBlack,
+                    tint = palette.ink,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -316,10 +428,12 @@ fun ChoiceRow(
 /** Quiet bottom status line shown only when an error or sync notice needs attention. */
 @Composable
 fun StatusFooter(message: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth().background(AtlifyColors.PaperWhite)) {
-        HorizontalDividerMMD(thickness = 2.dp, color = AtlifyColors.InkBlack)
+    val palette = LocalEinkPalette.current
+    Column(modifier = modifier.fillMaxWidth().background(palette.canvas)) {
+        HorizontalDividerMMD(thickness = 2.dp, color = palette.ink)
         TextMMD(
             text = message,
+            color = palette.muted,
             style = MaterialTheme.typography.bodySmall,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

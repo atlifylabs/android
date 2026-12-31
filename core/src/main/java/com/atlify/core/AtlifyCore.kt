@@ -12,10 +12,61 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 
+/** User-selectable appearance mode shared across all Atlify E-Ink and Android apps. */
+enum class AtlifyAppearance(val key: String, val label: String) {
+    SYSTEM("system", "System"),
+    LIGHT("light", "Light"),
+    DARK("dark", "Dark");
+
+    fun resolveDark(systemIsDark: Boolean): Boolean = when (this) {
+        SYSTEM -> systemIsDark
+        LIGHT -> false
+        DARK -> true
+    }
+
+    fun next(): AtlifyAppearance = when (this) {
+        SYSTEM -> LIGHT
+        LIGHT -> DARK
+        DARK -> SYSTEM
+    }
+
+    companion object {
+        fun fromKey(raw: String?): AtlifyAppearance = when (raw?.trim()?.lowercase()) {
+            "light" -> LIGHT
+            "dark" -> DARK
+            else -> SYSTEM
+        }
+    }
+}
+
+/** SharedPreferences persistence for [AtlifyAppearance]. */
+object AtlifyAppearancePrefs {
+    private const val PREFS = "atlify_appearance"
+    private const val KEY = "mode"
+
+    fun load(context: Context): AtlifyAppearance {
+        val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return AtlifyAppearance.fromKey(sp.getString(KEY, null))
+    }
+
+    fun save(context: Context, mode: AtlifyAppearance) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY, mode.key)
+            .apply()
+    }
+}
+
 /** Semantic Atlify color palette tokens shared across E-Ink and standard Android UIs. */
 object AtlifyColors {
     val InkBlack = Color(0xFF000000)
     val PaperWhite = Color(0xFFFFFFFF)
+
+    // High-contrast E-Ink dark mode tokens
+    val EinkDarkCanvas = Color(0xFF000000)
+    val EinkDarkSurface = Color(0xFF141414)
+    val EinkDarkInk = Color(0xFFFFFFFF)
+    val EinkDarkMuted = Color(0xFFD4D4D8)
 
     // Quiet monochrome standard Android tokens matching atlify-gpui
     val DarkCanvas = Color(0xFF0A0A0A)
