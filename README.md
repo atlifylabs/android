@@ -1,6 +1,9 @@
 # Atlify Android (`atlifylabs/android`)
 
-Shared Kotlin & Jetpack Compose platform library for Atlify Labs Android apps — supporting both **E-Ink devices** (Mudita Kompakt via Mudita Mindful Design) and **standard Android phones & tablets** (Material 3).
+Shared Kotlin & Jetpack Compose platform library for Atlify Labs Android apps, supporting both E-Ink devices (Mudita Kompakt via Mudita Mindful Design) and standard Android phones and tablets (Material 3).
+
+- **Website:** [atlify.com/#platform](https://atlify.com/#platform)
+- **License:** Apache-2.0
 
 ## Modules (`com.atlify:*`)
 
@@ -25,4 +28,4 @@ if (localAtlifyAndroid.exists() && System.getenv("CI") == null) {
 
 ## License
 
-Apache-2.0 — see [LICENSE](./LICENSE).
+Apache-2.0. See [LICENSE](./LICENSE).
