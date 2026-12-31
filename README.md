@@ -1,6 +1,6 @@
 # Atlify Android
 
-> Shared Kotlin and Jetpack Compose platform library for Atlify Labs apps, covering both E-Ink devices (Mudita Mindful Design) and standard Android phones and tablets (Material 3).
+> Shared Kotlin and Jetpack Compose platform library for Atlify apps, covering both E-Ink devices (Mudita Mindful Design) and standard Android phones and tablets (Material 3).
 
 [atlify.com](https://atlify.com/#platform) · [E-Ink Spec](https://github.com/atlifylabs/standards/blob/main/design/EINK.md) · [Mobile Spec](https://github.com/atlifylabs/standards/blob/main/design/MOBILE.md) · `Apache-2.0`
 
