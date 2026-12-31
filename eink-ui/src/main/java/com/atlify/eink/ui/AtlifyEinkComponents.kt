@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.atlify.core.AtlifyAppearance
 import com.atlify.core.AtlifyColors
 import com.mudita.mmd.ThemeMMD
+import com.mudita.mmd.eInkColorScheme
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.switcher.SwitchMMD
 import com.mudita.mmd.components.text.TextMMD
@@ -82,42 +82,33 @@ val DarkEinkPalette = AtlifyEinkPalette(
 
 val LocalEinkPalette = staticCompositionLocalOf { LightEinkPalette }
 
-private val EinkLightScheme = lightColorScheme(
-    primary = AtlifyColors.InkBlack,
-    onPrimary = AtlifyColors.PaperWhite,
-    primaryContainer = AtlifyColors.InkBlack,
-    onPrimaryContainer = AtlifyColors.PaperWhite,
-    secondary = AtlifyColors.InkBlack,
-    onSecondary = AtlifyColors.PaperWhite,
-    secondaryContainer = AtlifyColors.InkBlack,
-    onSecondaryContainer = AtlifyColors.PaperWhite,
-    background = AtlifyColors.PaperWhite,
-    onBackground = AtlifyColors.InkBlack,
-    surface = AtlifyColors.PaperWhite,
-    onSurface = AtlifyColors.InkBlack,
-    surfaceVariant = AtlifyColors.PaperWhite,
-    onSurfaceVariant = AtlifyColors.InkBlack,
-    outline = AtlifyColors.InkBlack,
-    outlineVariant = AtlifyColors.InkBlack,
-)
+// Light mode uses Mudita's canonical eInkColorScheme verbatim (where secondary = white so
+// SliderMMD's inactive track, switches, and outlined controls render with proper contrast).
+private val EinkLightScheme = eInkColorScheme
 
+// Exact high-contrast inverted mirror of eInkColorScheme for E-Ink Dark Mode.
 private val EinkDarkScheme = darkColorScheme(
     primary = AtlifyColors.EinkDarkInk,
     onPrimary = AtlifyColors.EinkDarkCanvas,
     primaryContainer = AtlifyColors.EinkDarkInk,
     onPrimaryContainer = AtlifyColors.EinkDarkCanvas,
-    secondary = AtlifyColors.EinkDarkInk,
-    onSecondary = AtlifyColors.EinkDarkCanvas,
+    inversePrimary = AtlifyColors.EinkDarkCanvas,
+    secondary = AtlifyColors.EinkDarkCanvas,
+    onSecondary = AtlifyColors.EinkDarkInk,
     secondaryContainer = AtlifyColors.EinkDarkInk,
     onSecondaryContainer = AtlifyColors.EinkDarkCanvas,
+    tertiary = AtlifyColors.EinkDarkCanvas,
+    onTertiary = AtlifyColors.EinkDarkInk,
+    tertiaryContainer = AtlifyColors.EinkDarkInk,
+    onTertiaryContainer = AtlifyColors.EinkDarkCanvas,
     background = AtlifyColors.EinkDarkCanvas,
     onBackground = AtlifyColors.EinkDarkInk,
     surface = AtlifyColors.EinkDarkCanvas,
     onSurface = AtlifyColors.EinkDarkInk,
-    surfaceVariant = AtlifyColors.EinkDarkSurface,
-    onSurfaceVariant = AtlifyColors.EinkDarkMuted,
+    surfaceVariant = AtlifyColors.EinkDarkCanvas,
+    onSurfaceVariant = AtlifyColors.EinkDarkInk,
     outline = AtlifyColors.EinkDarkInk,
-    outlineVariant = AtlifyColors.EinkDarkMuted,
+    outlineVariant = AtlifyColors.EinkDarkInk,
 )
 
 /**
