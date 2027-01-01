@@ -10,10 +10,10 @@
 
 | Module | Target | Responsibility |
 |---|---|---|
-| `:core` | All Android apps | Semantic color/spacing tokens, QR bitmap generator (`QrCodeBitmap`), PII-safe logger (`AtlifyLog`), tactile buzz haptics (`AtlifyHaptics`) |
-| `:runtime` | All Android apps | Silent `IMPORTANCE_LOW` foreground keep-alive service (`KeepAliveService`), MuditaOS DuraSpeed shortcut, battery-exemption helper |
-| `:scanner` | All Android apps | High-contrast E-Ink-friendly CameraX + ZXing QR code scanner (`CameraPreview`) |
-| `:eink-ui` | E-Ink Android | Mudita Mindful Design (`com.mudita:MMD`) component kit (`NoIndication`, 1.8dp `AtlifyIcons`, `Screen`, `ListRow`, `NavRow`, `SwitchRow`, `ChoiceRow`, `DottedDivider`, `SquareButton`, `ConfirmDialog`, `StatusFooter`) |
+| `:core` | All Android apps | Appearance preferences and color tokens, QR bitmap generator (`QrCodeGenerator.encodeBitmap`), token and ticket redaction (`AtlifyLog`), tactile buzz haptics (`AtlifyHaptics`) |
+| `:runtime` | All Android apps | Silent `IMPORTANCE_LOW` foreground keep-alive service (`SilentKeepAliveService`), MuditaOS DuraSpeed shortcut, battery-exemption helper |
+| `:scanner` | All Android apps | High-contrast E-Ink-friendly CameraX + ZXing QR code scanner (`QrScanner`) |
+| `:eink-ui` | E-Ink Android | Mudita Mindful Design (`com.mudita:MMD`) component kit (`NoIndication`, 1.8dp `AtlifyIcons`, `EinkScreen`, `NavRow`, `SwitchRow`, `ChoiceRow`, `DottedDivider`, `SquareIconButton`, `StatusFooter`) |
 | `:ui` | Standard Android | Material 3 Compose implementation of Atlify's monochrome Light/Dark/System theme (`AtlifyTheme`) matching `atlify-gpui` |
 
 ## Quickstart
@@ -27,11 +27,11 @@ gradle assembleRelease
 
 ## Local Composite-Build Linking
 
-Consuming Android apps auto-link a sibling `../android` checkout when `CI` is unset:
+Lytt checks out this repository alongside `lytt` both locally and in CI. Its `apps/android/settings.gradle.kts` includes the shared build whenever the directory exists.
 
 ```kotlin
 val localAtlifyAndroid = file("../../../android")
-if (localAtlifyAndroid.exists() && System.getenv("CI") == null) {
+if (localAtlifyAndroid.exists()) {
     includeBuild(localAtlifyAndroid)
 }
 ```

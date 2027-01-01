@@ -123,19 +123,23 @@ object AtlifyHaptics {
 
 /** PII-safe diagnostic logger that redacts Atlify relay tokens and pairing tickets before logcat. */
 object AtlifyLog {
-    private val secretRegex = Regex("""atlify(?:1)?_[A-Za-z0-9_-]{8,}""")
+    private val secretRegex = Regex("""(?:atlify1?_|ab1_|skriv-pair:)[A-Za-z0-9_-]+""")
 
     fun redact(message: String): String = secretRegex.replace(message, "[REDACTED]")
+
+    // Passing a Throwable directly to Log would print unredacted causes and suppressed errors.
+    internal fun diagnostic(message: String, tr: Throwable?): String =
+        redact(if (tr == null) message else message + "\n" + tr.stackTraceToString())
 
     fun i(tag: String, message: String) {
         Log.i(tag, redact(message))
     }
 
     fun w(tag: String, message: String, tr: Throwable? = null) {
-        if (tr != null) Log.w(tag, redact(message), tr) else Log.w(tag, redact(message))
+        Log.w(tag, diagnostic(message, tr))
     }
 
     fun e(tag: String, message: String, tr: Throwable? = null) {
-        if (tr != null) Log.e(tag, redact(message), tr) else Log.e(tag, redact(message))
+        Log.e(tag, diagnostic(message, tr))
     }
 }

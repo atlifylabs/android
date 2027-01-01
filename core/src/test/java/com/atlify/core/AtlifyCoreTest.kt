@@ -11,6 +11,23 @@ class AtlifyCoreTest {
     }
 
     @Test
+    fun redactStructuredAndLegacyFields() {
+        val log = "🔒 token=atlify_test-key,\t\"invite\":\"ab1_m-N\"\n(skriv-pair:abc23) ?t=atlify1_a_B&ok"
+        val expected = "🔒 token=[REDACTED],\t\"invite\":\"[REDACTED]\"\n([REDACTED]) ?t=[REDACTED]&ok"
+        assertEquals(expected, AtlifyLog.diagnostic(log, null))
+        assertEquals(expected, AtlifyLog.redact(expected))
+    }
+
+    @Test
+    fun diagnosticRedactsNestedErrors() {
+        val error = IllegalStateException("failed", Exception("ticket=atlify1_private"))
+        error.addSuppressed(Exception("old=skriv-pair:private"))
+        val output = AtlifyLog.diagnostic("invite=ab1_private", error)
+        assertEquals(false, output.contains("private"))
+        assertEquals(3, output.split("[REDACTED]").size - 1)
+    }
+
+    @Test
     fun appearanceModeResolvesLightDarkAndSystem() {
         assertEquals(AtlifyAppearance.SYSTEM, AtlifyAppearance.fromKey(null))
         assertEquals(AtlifyAppearance.LIGHT, AtlifyAppearance.fromKey("light"))
