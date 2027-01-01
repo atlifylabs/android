@@ -21,7 +21,6 @@ import com.mudita.mmd.components.text.TextMMD
 @Composable
 internal fun HomeStep(
     page: Page,
-    app: String,
     peer: String,
     message: String,
     code: String,
@@ -49,10 +48,10 @@ internal fun HomeStep(
     }
     val explanation = when (page) {
         Page.BUSY -> "Checking Heim…"
-        Page.REQUEST -> "$peer on this phone wants to use your home. It can sync its own data and approve computers for $peer only. $app keeps control of your home."
-        Page.BACKUP -> "Save this file somewhere you can reach without this phone. Then write down a separate code. You need both to recover ownership and the $app collection. Other apps and the home’s data are not backed up."
+        Page.REQUEST -> "$peer on this phone wants to use your home. It can sync only ${if (peer == "Skriv") "text drafts" else "listening progress"}. You control devices and recovery in Heim."
+        Page.BACKUP -> "Save this file somewhere you can reach without this phone. Then write down a separate code. You need both to restore ownership and reconnect apps to their collections. Keep separate backups of your data."
         Page.CODE -> "File saved. Write this code down separately. It is shown only now. Activating replaces any previous kit."
-        Page.RECOVER -> "Use the latest kit you activated in $app. Connect to your home network. You’ll need the file and its separate code."
+        Page.RECOVER -> "Use the latest kit you activated in Heim. Connect to your home network. You’ll need the file and its separate code."
         Page.INPUT -> "Enter the 64 characters you wrote down with this kit."
         Page.REPLACE -> "Check this home before continuing. The old owner phone, its linked apps and pending requests will lose access. Approved computers stay connected. You’ll need a new kit."
         else -> message
@@ -65,7 +64,7 @@ internal fun HomeStep(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (page == Page.REPLACE) TextMMD(message, style = MaterialTheme.typography.titleMedium)
                 TextMMD(explanation, style = MaterialTheme.typography.bodyLarge)
-                if (page == Page.REQUEST) TextMMD("Request · $message", style = MaterialTheme.typography.bodyMedium)
+                if (page == Page.REQUEST) TextMMD("Request · " + message.substringBefore('\n').substringAfter("· "), style = MaterialTheme.typography.bodyMedium)
                 if (page == Page.CODE) {
                     TextMMD(code.chunked(16).joinToString("\n") { groupCode(it) },
                         style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))

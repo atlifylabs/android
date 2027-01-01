@@ -16,20 +16,22 @@ import com.atlify.eink.ui.AtlifyEinkTheme
 import kotlinx.coroutines.*
 import org.json.JSONObject
 
-private const val VALUE = "publicRequest"
+private const val VALUE = "enrollment"
 
 internal enum class Page {
     BUSY, REQUEST, RETRY, BACKUP, CODE, RECOVER, INPUT, REPLACE, DONE, FAILED
 }
 
-/** One short foreground operation. No credential, recovery file or code crosses apps. */
+/** One short foreground operation. Only the locator and an expiring challenge cross app boundaries. */
 abstract class HomeAccessActivity : ComponentActivity() {
     protected abstract fun phone(action: String, input: String): String
     protected abstract fun dark(systemDark: Boolean): Boolean
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
-    private val peer by lazy { requireNotNull(HomePeer.of(packageName)) }
-    private val app by lazy { if (peer.name == "Skriv") "Lytt" else "Skriv" }
+    private val app by lazy { requireNotNull(HomePeer.identify(packageName)).name }
+    private val peer by lazy {
+        requireNotNull(if (app == "Heim") HomePeer.identify(callingPackage) else HomePeer.manager(packageName))
+    }
     private val pending by lazy { getSharedPreferences("heim-setup", MODE_PRIVATE) }
     private var page by mutableStateOf(Page.BUSY)
     private var message by mutableStateOf("")
@@ -44,7 +46,7 @@ abstract class HomeAccessActivity : ComponentActivity() {
         }.getOrDefault(false)
 
         fun hasPeer(context: Context): Boolean =
-            HomePeer.of(context.packageName)?.let { trusted(context, it) } == true
+            HomePeer.manager(context.packageName)?.let { trusted(context, it) } == true
     }
 
     private fun display(next: Page, text: String = "") {
@@ -87,7 +89,7 @@ abstract class HomeAccessActivity : ComponentActivity() {
             display(Page.FAILED, "Install matching signed versions of both apps to share a home.")
             return
         }
-        val target = Intent(action).setClassName(peer.id, peer.base + ".HomeAccess")
+        val target = Intent(action).setClassName(peer.id, peer.base + ".HomeAccess").addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
         target.putExtra(VALUE, value)
         try {
             if (action == "locate") locate.launch(target) else review.launch(target)
@@ -102,10 +104,10 @@ abstract class HomeAccessActivity : ComponentActivity() {
             display(Page.FAILED, "Set up Atlify Home in " + peer.name + " first, then try again.")
         } else {
             work("Could not start a new collection. Check this app’s Heim settings.", run = {
-                val proposal = phone("prepare", locator)
+                val proposal = phone("start-client", locator)
                 val group = JSONObject(proposal).getString("group")
                 check(pending.edit().putString("group", group).commit())
-                proposal
+                JSONObject(proposal).getString("request")
             }) { proposal -> askPeer("review", proposal) }
         }
     }
@@ -114,6 +116,8 @@ abstract class HomeAccessActivity : ComponentActivity() {
         val id = pending.getString("group", null)
         if (id != null && it.resultCode == RESULT_OK && it.data?.getStringExtra(VALUE) == id) {
             finishLink()
+        } else if (id != null && it.resultCode == RESULT_FIRST_USER) {
+            discard()
         } else {
             // An interrupted handoff may already have been approved.
             display(Page.RETRY, "Setup stopped. Resume if you approved the request, or discard it.")
@@ -122,17 +126,22 @@ abstract class HomeAccessActivity : ComponentActivity() {
 
     private fun finishLink() {
         work("Check the home connection. If the request expired, discard it and start again.", Page.RETRY, {
-            phone("finish", requireNotNull(pending.getString("group", null)))
+            phone("confirm-client", requireNotNull(pending.getString("group", null)))
         }) {
             pending.edit().clear().apply()
             setResult(RESULT_OK)
-            display(Page.DONE, "Connected to the same home. Sync is paused. To share this collection, choose Add with phone in $app on your computer and scan its code here.")
+            display(Page.DONE, "Connected to Heim. Turn on sync in $app when you’re ready. Direct sync still works independently.")
         }
+    }
+
+    private fun decline() {
+        if (page == Page.REQUEST) setResult(RESULT_FIRST_USER)
+        finish()
     }
 
     private fun discard() {
         work("Could not discard the request.", run = {
-            phone("cancel", requireNotNull(pending.getString("group", null)))
+            phone("discard-client", requireNotNull(pending.getString("group", null)))
         }) {
             pending.edit().clear().apply()
             finish()
@@ -184,11 +193,11 @@ abstract class HomeAccessActivity : ComponentActivity() {
     private fun submit(input: String) {
         when (page) {
             Page.REQUEST -> work("Check your home connection and start a fresh request.", run = {
-                phone("approve", request)
+                phone("approve-" + peer.name.lowercase(), request)
             }) { complete(it) }
             Page.RETRY -> finishLink()
             Page.BACKUP, Page.RECOVER -> try {
-                if (page == Page.BACKUP) save.launch("Heim-$app.ahk") else open.launch(arrayOf("*/*"))
+                if (page == Page.BACKUP) save.launch("Heim-Recovery.ahk") else open.launch(arrayOf("*/*"))
             } catch (_: Exception) {
                 display(Page.FAILED, "A system file picker is required to use a recovery kit.")
             }
@@ -213,13 +222,12 @@ abstract class HomeAccessActivity : ComponentActivity() {
             }
             Page.REPLACE -> work("Check the home connection and that this kit is still active. Open the same kit on this phone to retry.", Page.RECOVER, {
                 phone("restore", "$file\n$code")
-                runCatching { phone("devices", "") }
                 ""
             }) {
                 file = ""
                 code = ""
                 setResult(RESULT_OK)
-                display(Page.DONE, "Ownership restored. Sync is paused. Refresh devices, remove unfamiliar computers and save a new recovery kit.")
+                display(Page.DONE, "Ownership restored. Review your computers, reconnect phone apps and save a new kit.")
             }
             Page.DONE, Page.FAILED -> finish()
             Page.BUSY -> Unit
@@ -229,7 +237,7 @@ abstract class HomeAccessActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val mode = intent.action
-        if (HomePeer.of(packageName) == null ||
+        if (HomePeer.identify(packageName) == null || HomePeer.identify(callingPackage) == null ||
             !allowed(packageName, callingPackage, trusted(this, peer), mode) ||
             savedInstanceState != null
         ) {
@@ -250,15 +258,16 @@ abstract class HomeAccessActivity : ComponentActivity() {
                 window.insetsController?.setSystemBarsAppearance(if (isDark) 0 else mask, mask)
             }
             BackHandler(enabled = page == Page.BUSY) {}
+            BackHandler(enabled = page == Page.REQUEST) { decline() }
             AtlifyEinkTheme(darkOverride = isDark) {
-                HomeStep(page, app, peer.name, message, code, ::submit, ::finish, ::discard)
+                HomeStep(page, peer.name, message, code, ::submit, ::decline, ::discard)
             }
         }
         when (mode) {
-            "locate" -> work("This app does not own a home yet.", run = { phone("locator", "") }) { complete(it) }
+            "locate" -> work("Set up your home in Heim first.", run = { phone("locator", "") }) { complete(it) }
             "review" -> {
                 request = intent.getStringExtra(VALUE).orEmpty()
-                work("This request is invalid or expired.", run = { phone("review", request) }) {
+                work("This request is invalid or expired.", run = { phone("review-" + peer.name.lowercase(), request) }) {
                     display(Page.REQUEST, it)
                 }
             }
@@ -266,9 +275,6 @@ abstract class HomeAccessActivity : ComponentActivity() {
                       else askPeer("locate")
             "backup" -> display(Page.BACKUP)
             "recover" -> display(Page.RECOVER)
-            "devices" -> work("Could not refresh devices. Check your home connection.", run = {
-                phone("devices", "")
-            }) { complete() }
         }
     }
 

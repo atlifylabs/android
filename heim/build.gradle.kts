@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.atlify.heim"
+    namespace = "com.atlify.heim.ui"
     compileSdk = 35
     buildToolsVersion = "34.0.0"
     defaultConfig { minSdk = 31 }

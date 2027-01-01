@@ -4,26 +4,30 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HomePeerTest {
-    @Test fun onlyAnIdentifiedPeerCanRequestReview() {
+    @Test fun onlyHeimApprovesKnownApps() {
+        val heim = "com.atlify.heim"
         val lytt = "com.atlify.lytt"
         val skriv = "com.atlify.skriv"
         for (mode in listOf("locate", "review")) {
-            assertTrue(allowed(lytt, skriv, true, mode))
-            assertTrue(allowed(skriv, lytt, true, mode))
-            assertFalse(allowed(lytt, skriv, false, mode))
-            assertFalse(allowed(lytt, null, true, mode))
-            assertFalse(allowed(lytt, lytt, true, mode))
-            assertFalse(allowed(lytt, "$skriv.other", true, mode))
-            assertFalse(allowed(lytt, "$skriv.debug", true, mode))
-            assertTrue(allowed("$lytt.heimqa", "$skriv.heimqa", true, mode))
-        }
-        for (mode in listOf("link", "backup", "recover", "devices")) {
+            for (app in listOf(lytt, skriv)) {
+                assertTrue(allowed(heim, app, true, mode))
+                assertFalse(allowed(heim, app, false, mode))
+                assertFalse(allowed(app, heim, true, mode))
+                assertFalse(allowed(heim, "$app.debug", true, mode))
+                assertTrue(allowed("$heim.heimqa", "$app.heimqa", true, mode))
+            }
+            assertFalse(allowed(heim, null, true, mode))
+            assertFalse(allowed(heim, "com.atlify.fake", true, mode))
             assertFalse(allowed(lytt, skriv, true, mode))
-            assertTrue(allowed(lytt, lytt, false, mode))
         }
-        listOf("activate", "restore", "approve", "create", "", null).forEach {
-            assertFalse(allowed(lytt, lytt, true, it))
-            assertFalse(allowed(lytt, skriv, true, it))
+        for (mode in listOf("backup", "recover")) {
+            assertFalse(allowed(heim, skriv, true, mode))
+            assertTrue(allowed(heim, heim, true, mode))
+            assertFalse(allowed(lytt, lytt, true, mode))
+        }
+        assertTrue(allowed(lytt, lytt, true, "link"))
+        for (mode in listOf("link", "approve", "activate", "status", "revoke", "", null)) {
+            assertFalse(allowed(heim, heim, true, mode))
         }
     }
 
