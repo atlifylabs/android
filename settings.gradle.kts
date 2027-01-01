@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "atlify-android"
-include(":core", ":runtime", ":scanner", ":eink-ui", ":ui")
+include(":core", ":runtime", ":scanner", ":eink-ui", ":heim", ":ui")

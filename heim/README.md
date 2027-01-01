@@ -1,0 +1,12 @@
+# Heim on Android
+
+Lytt and Skriv each embed this activity. Only install the apps you use. The first app that claims a home manages access. On the same phone, open the other app’s Heim settings and choose **Use home from Lytt** or **Use home from Skriv**. Review the request in the owner app. The new collection starts paused.
+
+The host implements `HomeAccessActivity` with the app’s appearance preference and a native `Home::phone_action` adapter rooted in its private sync folder. Declare an explicit `.HomeAccess` activity with no intent filter and query the sibling package. Use a normal activity launch mode and start it for a result. Both packages must have matching signing certificates. Different signers, unrecognized package names and missing callers fail closed. Keep test builds separate from installed apps.
+
+- The Android [calling package](https://developer.android.com/reference/android/app/Activity#getCallingPackage()) and [signature check](https://developer.android.com/reference/android/content/pm/PackageManager#checkSignatures(java.lang.String,%20java.lang.String)) gate the two peer operations. The peer can request the public locator or ask the owner to review a public proposal. Approval requires an explicit tap. Neither an app key nor an owner credential passes through an intent.
+- The requester creates its own keys, presents a short-lived request and confirms with its private endpoint before committing. If interrupted, resume or discard the pending request. Refresh devices in the owner app to review grants.
+- Recovery uses the [system document picker](https://developer.android.com/training/data-storage/shared/documents). Write the encrypted file somewhere accessible after phone loss. Record the code separately before activation. Open the latest kit in a fresh installation of the same owner app, verify the home, then explicitly replace the owner. Do not log a kit or put its code in a bundle or clipboard.
+- A kit restores administrative access and the original app collection on the same running node. Review surviving computers and save a new kit. Other phone apps need new approval. The kit cannot restore their independent collection keys or a lost server.
+
+Run `gradle :heim:testReleaseUnitTest :heim:assembleRelease`. For device testing, use a disposable home and matching signed builds. Test a denied request, a resumed handoff, an owner replacement and the old owner’s loss of access without using a live profile.
