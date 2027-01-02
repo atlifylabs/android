@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HomePeerTest {
+    @Test fun reviewUsesTheRequestedPermission() {
+        for (permission in listOf(
+            "Lytt · Save listening progress",
+            "Lytt · Back up and retrieve audio files",
+            "Skriv · Read and edit text drafts",
+        )) {
+            assertEquals(permission, requestedAccess("Phone app · 12345678\n$permission"))
+        }
+        assertTrue(requestedAccess("Phone app · 12345678").isEmpty())
+        assertTrue(requestedAccess("Phone app · 12345678\n ").isEmpty())
+    }
+
     @Test fun onlyHeimApprovesKnownApps() {
         val heim = "com.atlify.heim"
         val lytt = "com.atlify.lytt"

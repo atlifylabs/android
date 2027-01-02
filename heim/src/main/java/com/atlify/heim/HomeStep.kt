@@ -18,6 +18,11 @@ import com.atlify.eink.ui.LocalEinkPalette
 import com.atlify.eink.ui.NavRow
 import com.mudita.mmd.components.text.TextMMD
 
+// The manager reviews the signed request. A package can request more
+// than one scope, so the package name alone cannot describe consent.
+internal fun requestedAccess(review: String): String =
+    review.substringAfter('\n', "").trim()
+
 @Composable
 internal fun HomeStep(
     page: Page,
@@ -28,6 +33,7 @@ internal fun HomeStep(
     close: () -> Unit,
     discard: () -> Unit,
 ) = key(page) {
+    val access = requestedAccess(message)
     val title = when (page) {
         Page.REQUEST -> "Connect $peer?"
         Page.BACKUP, Page.CODE -> "Recovery kit"
@@ -36,7 +42,7 @@ internal fun HomeStep(
         else -> "Atlify Home"
     }
     val action = when (page) {
-        Page.REQUEST -> "Connect $peer"
+        Page.REQUEST -> if (access.isBlank()) "" else "Connect $peer"
         Page.RETRY -> "Resume setup"
         Page.BACKUP -> "Save encrypted file"
         Page.CODE -> "Activate kit"
@@ -48,7 +54,11 @@ internal fun HomeStep(
     }
     val explanation = when (page) {
         Page.BUSY -> "Checking Heim…"
-        Page.REQUEST -> "$peer on this phone wants to use your home. It can sync only ${if (peer == "Skriv") "text drafts" else "listening progress"}. You control devices and recovery in Heim."
+        Page.REQUEST -> if (access.isBlank()) {
+            "Couldn’t verify access. Cancel and start a new request."
+        } else {
+            "$peer on this phone wants to use your home.\n\n$access"
+        }
         Page.BACKUP -> "Save this file somewhere you can reach without this phone. Then write down a separate code. You need both to restore ownership and reconnect apps to their collections. Keep separate backups of your data."
         Page.CODE -> "File saved. Write this code down separately. It is shown only now. Activating replaces any previous kit."
         Page.RECOVER -> "Use the latest kit you activated in Heim. Connect to your home network. You’ll need the file and its separate code."
